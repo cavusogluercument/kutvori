@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-12-20
+- KTV1 authenticated file encryption and decryption.
+- Batch copy rename with preview and ZIP output.
+- Three preset workflows with SHA-256 manifests and ZIP output.
+- Persistent light/dark theme and tool filter.
+- Native media trim and audio bitrate controls; 120-second subprocess timeout.
+- 51 unit tests, 4 browser scenarios, 4 direct FFmpeg CLI checks; 25 real screenshots.
+- Native Rust/Tauri IPC and installer validation remain pending.
+
 ## 0.3.0 — 2026-12-20
 - Offline English and Turkish OCR with locally packaged Tesseract worker, WASM and data.
 - DOCX text extraction and selected XLSX worksheet CSV export.

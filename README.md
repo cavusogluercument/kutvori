@@ -22,7 +22,10 @@ An original, offline-first file utility workspace with a dark, mint-accented int
 | Image privacy / Görsel gizliliği | PNG re-encode without copying original EXIF/GPS / özgün EXIF/GPS aktarılmadan PNG |
 | Office tools / Office araçları | DOCX to TXT; selected XLSX sheet to CSV / DOCX→TXT, seçilen XLSX sayfası→CSV |
 | OCR studio / OCR stüdyosu | Offline Tesseract English and Turkish image text recognition / çevrimdışı Türkçe ve İngilizce OCR |
-| Media / Medya | Native FFmpeg adapter for MP3, WAV, MP4 and WebM; requires desktop runtime and FFmpeg / masaüstü ve FFmpeg gerektirir |
+| File encryption / Dosya şifreleme | Password-based AES-256-GCM KTV1 container / parola tabanlı KTV1 |
+| Batch rename / Toplu adlandırma | Prefix, suffix, replace, numbering, copies in ZIP / önek, sonek, değiştir, numara, ZIP kopyası |
+| Workflows / İşlem zincirleri | WebP+checksum+ZIP, PDF merge+checksum+ZIP, archive+checksum / üç hazır zincir |
+| Media / Medya | Native FFmpeg adapter for MP3, WAV, MP4 and WebM, trim start/duration and audio bitrate; requires desktop runtime and FFmpeg / masaüstü ve FFmpeg gerektirir |
 
 ## Quick start / Hızlı başlangıç
 
@@ -35,9 +38,9 @@ npm run build
 npm test
 ```
 
-The web preview runs at http://127.0.0.1:1420. All eleven web-compatible processing modules run locally without a server-side conversion API. Media is explicitly disabled in the browser preview.
+The web preview runs at http://127.0.0.1:1420. All fourteen web-compatible processing modules run locally without a server-side conversion API. Media is explicitly disabled in the browser preview.
 
-Tarayıcı önizlemesi aynı adreste çalışır. On bir web uyumlu işlem modülü cihazda işlem yapar, sunucuya dosya göndermez. Medya modülü yalnızca masaüstü uygulamasında etkinleşir.
+Tarayıcı önizlemesi aynı adreste çalışır. On dört web uyumlu işlem modülü cihazda işlem yapar, sunucuya dosya göndermez. Medya modülü yalnızca masaüstü uygulamasında etkinleşir.
 
 ### Desktop / Masaüstü
 
@@ -73,6 +76,12 @@ Development and production builds copy Tesseract.js worker, WASM core and Englis
 
 Geliştirme ve üretim derlemesi, kurulu npm paketlerinden OCR worker, WASM ve İngilizce/Türkçe dil verilerini yerel dosyalara kopyalar. Çalışma sırasında CDN kullanılmaz; bağımlılık kurulumu internet gerektirir. Oluşturulan OCR varlıkları repoya eklenmez.
 
+## File encryption / Dosya şifreleme
+
+The versioned KTV1 container uses Web Crypto AES-256-GCM with 128-bit authentication tag, a fresh 16-byte random PBKDF2 salt and 12-byte random IV per file. PBKDF2-HMAC-SHA-256 uses 600,000 iterations. The 32-byte header (ASCII KTV1, salt, IV) is authenticated as additional data. Passwords are not persisted, and wrong passwords and tampering fail authentication. Use long, unique passphrases. Lost passwords cannot be recovered. Original filenames remain visible; only file content is encrypted. This implementation has automated tests but has not received an independent cryptographic security audit.
+
+KTV1, Web Crypto AES-256-GCM (128-bit doğrulama etiketi), her dosyada rastgele 16 bayt PBKDF2 tuzu, 12 bayt IV ve 600.000 iterasyon PBKDF2-HMAC-SHA-256 kullanır. 32 bayt başlık da doğrulanır. Parolalar kaydedilmez; yanlış parola veya değiştirilmiş dosya doğrulamadan geçmez. Uzun, benzersiz parola kullanın. Kayıp parola kurtarılamaz. Özgün dosya adı görünür; yalnız içerik şifrelenir. Bağımsız kriptografik güvenlik denetimi henüz yapılmadı.
+
 ## Privacy & limits / Gizlilik ve sınırlar
 
 Files are processed locally. PDF optimization is structural and does not recompress images; rewriting can invalidate signatures, so do not use on signed PDFs. DOCX extraction loses layout and XLSX export uses cached formula results where available. Office and ZIP manifest operations cap declared uncompressed archive size at 128 MB and 5000 entries; XLSX export is limited to 10,000 rows, 100 columns and 500,000 cells. OCR accepts up to 16 megapixels per image; text accuracy is not guaranteed. Image privacy removes original metadata by re-encoding; visible information remains. PDF splitting supports up to 200 pages, selection up to 1,000 pages. Operation history stores date, tool ID, output count and size in local storage and can be cleared. QR reading never automatically navigates to decoded content. Current limit: 30 files and 64 MB total; image output limited to 40 megapixels. Image conversion uses browser canvas and may strip metadata; PDFs protected with passwords are not supported. FFmpeg subprocesses need further native testing, timeout handling and packaging before production release.
@@ -82,7 +91,7 @@ Dosyalar yerel işlenir. PDF optimizasyonu yapısaldır; görselleri yeniden sı
 ## Roadmap / Yol haritası
 
 - [x] Bilingual interface / İki dilli arayüz
-- [x] Eleven local browser-compatible processing modules / On bir yerel işlem modülü
+- [x] Fourteen local browser-compatible processing modules / On dört yerel işlem modülü
 - [x] Local operation history / Yerel işlem geçmişi
 - [x] Tauri 2 native shell and media adapter / Masaüstü temel altyapısı
 - [ ] Native validation, installation packages / Yerel doğrulama, kurulum paketleri
@@ -93,13 +102,16 @@ Dosyalar yerel işlenir. PDF optimizasyonu yapısaldır; görselleri yeniden sı
 - [x] QR generation and reading / QR oluşturma ve okuma
 - [x] Offline OCR (English and Turkish) / Çevrimdışı İngilizce ve Türkçe OCR
 - [x] Metadata-safe image re-encoding and ZIP manifest / Metadata aktarılmadan görsel kodlama ve ZIP listeleme
-- [ ] Automation / Otomasyon
+- [x] Preset automation workflows / Hazır otomasyon zincirleri
+- [x] File encryption and batch rename / Dosya şifreleme ve toplu adlandırma
+- [x] Persistent light/dark theme and tool search / Kalıcı açık-koyu tema ve araç arama
+- [ ] User-defined workflow builder and queues / Kullanıcı tanımlı zincir oluşturucu ve kuyruk
 
 ## Status / Durum
 
-Early development (0.3.0). Name preliminary web searches returned no exact results; formal trademark and domain registry clearance is pending. No third-party Nashi source code or visual assets were copied. Repository is private pending owner decisions on publishing and licensing.
+Early development (0.4.0). Name preliminary web searches returned no exact results; formal trademark and domain registry clearance is pending. No third-party Nashi source code or visual assets were copied. Repository is private pending owner decisions on publishing and licensing.
 
-Erken geliştirme (0.3.0). İsim ön web taramasında eşleşme bulunmadı; resmî marka ve alan adı kontrolü tamamlanmadı. Nashi kaynak kodu veya görsel varlıkları kopyalanmadı. Yayın ve lisans kararları sahibine bırakılmıştır.
+Erken geliştirme (0.4.0). İsim ön web taramasında eşleşme bulunmadı; resmî marka ve alan adı kontrolü tamamlanmadı. Nashi kaynak kodu veya görsel varlıkları kopyalanmadı. Yayın ve lisans kararları sahibine bırakılmıştır.
 
 ## Real interface screenshots / Gerçek arayüz ekran görüntüleri
 
@@ -117,5 +129,8 @@ Captured by automated Chromium tests from the running frontend, not mockups. Med
 | ![Image privacy](docs/screenshots/15-metadata.png) | ![DOCX extract](docs/screenshots/16-docx.png) |
 | ![XLSX CSV](docs/screenshots/17-xlsx.png) | ![Archive manifest](docs/screenshots/18-archive-inspect.png) |
 | ![English OCR](docs/screenshots/19-ocr.png) | ![Turkish OCR](docs/screenshots/20-ocr-turkish.png) |
+| ![Encrypt](docs/screenshots/21-encrypt.png) | ![Decrypt](docs/screenshots/22-decrypt.png) |
+| ![Batch rename](docs/screenshots/23-rename.png) | ![Workflow](docs/screenshots/24-workflow.png) |
+| ![Light theme](docs/screenshots/25-light.png) | |
 
-**Local checks:** frontend build PASS; 37 unit tests PASS; 3 end-to-end scenarios PASS (real downloads, PDF edits/optimization, QR round-trip, persisted history, metadata-safe PNG, Office exports, ZIP manifest, English and Turkish OCR without remote requests). Native Rust build: not run; Rust toolchain unavailable.
+**Local checks:** frontend build PASS; 51 unit tests PASS; 4 end-to-end scenarios PASS (real downloads, PDF/Office/OCR, authenticated encryption round-trip and rejection, rename, workflow ZIP, persistent theme); 4 FFmpeg CLI format smoke checks PASS. Native Rust build: not run; Rust toolchain unavailable.

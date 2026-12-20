@@ -2,7 +2,7 @@ import { PDFDocument, degrees } from 'pdf-lib';
 import {zipSync,strToU8} from 'fflate';
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
-export type Tool = 'image'|'pdf'|'pdf-pages'|'archive'|'hash'|'text'|'media'|'qr'|'history'|'ocr'|'documents'|'metadata'|'pdf-optimize';
+export type Tool = 'image'|'pdf'|'pdf-pages'|'archive'|'hash'|'text'|'media'|'qr'|'history'|'ocr'|'documents'|'metadata'|'pdf-optimize'|'vault'|'rename'|'pipeline';
 export const formats = ['png','jpeg','webp'] as const;
 export function basename(name:string){return name.replace(/\.[^.]+$/,'')||'file'}
 export function safeName(name:string){return name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^\.+/,'')||'file'}
@@ -52,5 +52,5 @@ export async function encodeQR(text:string){if(!text.trim()||new TextEncoder().e
 export async function decodeQR(file:File){const bitmap=await createImageBitmap(file);try{if(bitmap.width*bitmap.height>16_000_000)throw Error('QR image exceeds 16 megapixels');const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');ctx.drawImage(bitmap,0,0);const data=ctx.getImageData(0,0,c.width,c.height);const result=jsQR(data.data,c.width,c.height);if(!result)throw Error('No QR code detected');return result.data}finally{bitmap.close()}}
 export type HistoryEntry={tool:Exclude<Tool,'history'>,at:string,count:number,size:number};
 const historyKey='kutvori:history:v1';
-export function readHistory(storage:Storage):HistoryEntry[]{try{const value:unknown=JSON.parse(storage.getItem(historyKey)||'[]');if(!Array.isArray(value))return [];return value.filter((x):x is HistoryEntry=>!!x&&typeof x==='object'&&['image','pdf','pdf-pages','archive','hash','text','media','qr','ocr','documents','metadata','pdf-optimize'].includes(x.tool)&&typeof x.at==='string'&&Number.isFinite(Date.parse(x.at))&&Number.isSafeInteger(x.count)&&x.count>0&&Number.isSafeInteger(x.size)&&x.size>=0).slice(0,50)}catch{return []}}
+export function readHistory(storage:Storage):HistoryEntry[]{try{const value:unknown=JSON.parse(storage.getItem(historyKey)||'[]');if(!Array.isArray(value))return [];return value.filter((x):x is HistoryEntry=>!!x&&typeof x==='object'&&['image','pdf','pdf-pages','archive','hash','text','media','qr','ocr','documents','metadata','pdf-optimize','vault','rename','pipeline'].includes(x.tool)&&typeof x.at==='string'&&Number.isFinite(Date.parse(x.at))&&Number.isSafeInteger(x.count)&&x.count>0&&Number.isSafeInteger(x.size)&&x.size>=0).slice(0,50)}catch{return []}}
 export function saveHistory(storage:Storage,entries:HistoryEntry[]){try{storage.setItem(historyKey,JSON.stringify(entries.slice(0,50)))}catch{/* session fallback */}}
