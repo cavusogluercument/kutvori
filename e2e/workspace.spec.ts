@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+import {PDFDocument} from 'pdf-lib';
+import {readFile} from 'node:fs/promises';
+import {unzipSync} from 'fflate';
+test('working module screens and download validation', async({page})=>{
+ const screenshot=async(name:string)=>page.screenshot({path:'docs/screenshots/'+name+'.png',fullPage:true});
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:'Image converter.'})).toBeVisible();
+ const img=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=160;c.height=100;const ctx=c.getContext('2d')!;ctx.fillStyle='#70e1bc';ctx.fillRect(0,0,160,100);return c.toDataURL('image/png').split(',')[1]});
+ const select=async(name:string)=>page.getByRole('button',{name,exact:true}).click();
+ const process=async()=>{await page.getByRole('button',{name:'Process files'}).click();await expect(page.getByRole('button',{name:'Download',exact:true})).toBeVisible()};
+ const download=async()=>{const [d]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download',exact:true}).click()]);return readFile((await d.path())!)};
+ await page.locator('input[type=file]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(img,'base64')});await process();expect((await download()).subarray(8,12).toString()).toBe('WEBP');await screenshot('01-image');
+ await select('PDF merge');const pdf=await PDFDocument.create();pdf.addPage();const data=Buffer.from(await pdf.save());await page.locator('input[type=file]').setInputFiles([{name:'chapter-1.pdf',mimeType:'application/pdf',buffer:data},{name:'chapter-2.pdf',mimeType:'application/pdf',buffer:data}]);await process();expect((await PDFDocument.load(await download())).getPageCount()).toBe(2);await screenshot('02-pdf');
+ await select('ZIP archive');const f={name:'notes.txt',mimeType:'text/plain',buffer:Buffer.from('Kutvori')};await page.locator('input[type=file]').setInputFiles([f,{...f,name:'readme.txt'}]);await process();expect(Object.keys(unzipSync(await download()))).toEqual(['notes.txt','readme.txt']);await screenshot('03-archive');
+ await select('File checksum');await page.locator('input[type=file]').setInputFiles(f);await process();expect((await download()).toString()).toMatch(/^[a-f0-9]{64}  notes.txt/);await screenshot('04-checksum');
+ await select('Text studio');await page.locator('textarea').fill('{"project":"Kutvori","offline":true}');await process();expect(JSON.parse((await download()).toString()).offline).toBe(true);await screenshot('05-text');
+ await select('Media converter');await expect(page.getByRole('button',{name:'Process files'})).toBeDisabled();await screenshot('06-media-preview');
+ await page.getByRole('button',{name:'EN',exact:true}).click();await expect(page.getByRole('heading',{name:'Medya dönüştürücü.'})).toBeVisible();await screenshot('07-turkish');
+});
