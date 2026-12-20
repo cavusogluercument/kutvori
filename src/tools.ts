@@ -2,7 +2,7 @@ import { PDFDocument, degrees } from 'pdf-lib';
 import {zipSync,strToU8} from 'fflate';
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
-export type Tool = 'image'|'pdf'|'pdf-pages'|'archive'|'hash'|'text'|'media'|'qr'|'history';
+export type Tool = 'image'|'pdf'|'pdf-pages'|'archive'|'hash'|'text'|'media'|'qr'|'history'|'ocr'|'documents'|'metadata'|'pdf-optimize';
 export const formats = ['png','jpeg','webp'] as const;
 export function basename(name:string){return name.replace(/\.[^.]+$/,'')||'file'}
 export function safeName(name:string){return name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^\.+/,'')||'file'}
@@ -23,7 +23,7 @@ export async function convertImage(file:File,format:string,quality:number,width:
  }finally{bitmap.close()}
 }
 export async function mergePDF(files:File[]){const doc=await PDFDocument.create();for(const f of files){const src=await PDFDocument.load(await f.arrayBuffer()); const pages=await doc.copyPages(src,src.getPageIndices());pages.forEach(p=>doc.addPage(p))}return new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})}
-export async function makeZip(files:File[]){const entries:Record<string,Uint8Array>=Object.create(null);for(const f of files){let n=safeName(f.name),i=2;while(Object.hasOwn(entries,n))n=i+++'-'+safeName(f.name);entries[n]=new Uint8Array(await f.arrayBuffer())}return new Blob([new Uint8Array(zipSync(entries,{level:6}))],{type:'application/zip'})}
+export async function makeZip(files:File[],level:0|1|2|3|4|5|6|7|8|9=6){const entries:Record<string,Uint8Array>=Object.create(null);for(const f of files){let n=safeName(f.name),i=2;while(Object.hasOwn(entries,n))n=i+++'-'+safeName(f.name);entries[n]=new Uint8Array(await f.arrayBuffer())}return new Blob([new Uint8Array(zipSync(entries,{level}))],{type:'application/zip'})}
 export async function sha256(bytes:ArrayBuffer){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')}
 export async function hashReport(files:File[]){return new Blob([files.length? (await Promise.all(files.map(async f=>(await sha256(await f.arrayBuffer()))+'  '+safeName(f.name)))).join('\n')+'\n':''],{type:'text/plain'})}
 export function transformText(value:string,action:string){if(action==='uppercase')return value.toUpperCase();if(action==='lowercase')return value.toLowerCase();if(action==='trim')return value.split(/\r?\n/).map(s=>s.trim()).join('\n').trim();if(action==='json')return JSON.stringify(JSON.parse(value),null,2);throw Error('Unknown text operation')}
@@ -52,5 +52,5 @@ export async function encodeQR(text:string){if(!text.trim()||new TextEncoder().e
 export async function decodeQR(file:File){const bitmap=await createImageBitmap(file);try{if(bitmap.width*bitmap.height>16_000_000)throw Error('QR image exceeds 16 megapixels');const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');ctx.drawImage(bitmap,0,0);const data=ctx.getImageData(0,0,c.width,c.height);const result=jsQR(data.data,c.width,c.height);if(!result)throw Error('No QR code detected');return result.data}finally{bitmap.close()}}
 export type HistoryEntry={tool:Exclude<Tool,'history'>,at:string,count:number,size:number};
 const historyKey='kutvori:history:v1';
-export function readHistory(storage:Storage):HistoryEntry[]{try{const value:unknown=JSON.parse(storage.getItem(historyKey)||'[]');if(!Array.isArray(value))return [];return value.filter((x):x is HistoryEntry=>!!x&&typeof x==='object'&&['image','pdf','pdf-pages','archive','hash','text','media','qr'].includes(x.tool)&&typeof x.at==='string'&&Number.isFinite(Date.parse(x.at))&&Number.isSafeInteger(x.count)&&x.count>0&&Number.isSafeInteger(x.size)&&x.size>=0).slice(0,50)}catch{return []}}
+export function readHistory(storage:Storage):HistoryEntry[]{try{const value:unknown=JSON.parse(storage.getItem(historyKey)||'[]');if(!Array.isArray(value))return [];return value.filter((x):x is HistoryEntry=>!!x&&typeof x==='object'&&['image','pdf','pdf-pages','archive','hash','text','media','qr','ocr','documents','metadata','pdf-optimize'].includes(x.tool)&&typeof x.at==='string'&&Number.isFinite(Date.parse(x.at))&&Number.isSafeInteger(x.count)&&x.count>0&&Number.isSafeInteger(x.size)&&x.size>=0).slice(0,50)}catch{return []}}
 export function saveHistory(storage:Storage,entries:HistoryEntry[]){try{storage.setItem(historyKey,JSON.stringify(entries.slice(0,50)))}catch{/* session fallback */}}

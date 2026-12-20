@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-20
+- Offline English and Turkish OCR with locally packaged Tesseract worker, WASM and data.
+- DOCX text extraction and selected XLSX worksheet CSV export.
+- Lossless structural PDF optimization with no-growth safeguard.
+- Image re-encoding for original EXIF/GPS removal; ZIP compression level and manifest report.
+- 37 unit tests and 3 browser integration scenarios; 20 real screenshots.
+- Desktop-native and installer validation remain pending.
+
 ## 0.2.0 — 2026-12-20
 - PDF pages: extract, reorder, rotate and split into ZIP.
 - Image converter: rotation, horizontal flip, grayscale, thumbnail previews.

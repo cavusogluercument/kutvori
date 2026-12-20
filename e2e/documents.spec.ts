@@ -1,0 +1,28 @@
+import {expect,test} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+import {PDFDocument} from 'pdf-lib';
+import {zipSync,strToU8} from 'fflate';
+import ExcelJS from 'exceljs';
+test('document utilities, archive manifest and real local OCR',async({page})=>{
+ test.setTimeout(120000);
+ const remoteRequests:string[]=[];page.on('request',req=>{if(!req.url().startsWith('http://127.0.0.1:1420')&&!req.url().startsWith('blob:')&&!req.url().startsWith('data:'))remoteRequests.push(req.url())});
+ await page.goto('/');
+ const nav=async(n:string)=>page.getByRole('button',{name:n,exact:true}).click();
+ const snap=async(n:string)=>{await page.evaluate(()=>window.scrollTo(0,0));return page.screenshot({path:'docs/screenshots/'+n+'.png',fullPage:true})};
+ const input=async(name:string,mimeType:string,buffer:Buffer)=>page.locator('input[type=file]').setInputFiles({name,mimeType,buffer});
+ const process=async()=>{await page.getByRole('button',{name:'Process files'}).click();await expect(page.getByRole('button',{name:'Download',exact:true})).toBeVisible({timeout:60000})};
+ const download=async()=>{const [d]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download',exact:true}).click()]);return readFile((await d.path())!)};
+ await nav('PDF optimizer');const pdf=await PDFDocument.create();pdf.addPage();pdf.addPage();const raw=Buffer.from(await pdf.save({useObjectStreams:false}));await input('document.pdf','application/pdf',raw);await process();const optimized=await download();expect(optimized.length).toBeLessThanOrEqual(raw.length);expect((await PDFDocument.load(optimized)).getPageCount()).toBe(2);await snap('14-pdf-optimize');
+ const png=await page.evaluate(()=>{let c=document.createElement('canvas');c.width=1100;c.height=250;let x=c.getContext('2d')!;x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.fillStyle='black';x.font='bold 58px Arial';x.fillText('KUTVORI FILE STUDIO',55,100);x.fillText('OFFLINE DOCUMENT TOOLS',55,190);return c.toDataURL('image/png').split(',')[1]});
+ const pngBytes=Buffer.from(png,'base64');
+ const jpeg=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=120;c.height=80;c.getContext('2d')!.fillRect(0,0,120,80);return c.toDataURL('image/jpeg').split(',')[1]}),'base64');
+ const exif=Buffer.from('45786966000049492a0008000000000000000000','hex');const marker=Buffer.from([255,225,0,exif.length+2]);const withExif=Buffer.concat([jpeg.subarray(0,2),marker,exif,jpeg.subarray(2)]);
+ await nav('Image privacy');await input('scan.jpg','image/jpeg',withExif);await process();const clean=await download();expect(clean.subarray(1,4).toString()).toBe('PNG');expect(clean.includes(Buffer.from('Exif'))).toBe(false);await snap('15-metadata');
+ await nav('Office tools');const docx=zipSync({'[Content_Types].xml':strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),'_rels/.rels':strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),'word/document.xml':strToU8('<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Kutvori document test</w:t></w:r></w:p></w:body></w:document>')});await input('notes.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document',Buffer.from(docx));await process();expect((await download()).toString()).toContain('Kutvori document test');await snap('16-docx');
+ await page.getByLabel('Office operation').selectOption('xlsx');const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Data');ws.addRow(['Name','Amount']);ws.addRow(['Kutvori',42]);await input('data.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',Buffer.from(await wb.xlsx.writeBuffer()));await process();expect((await download()).toString()).toContain('Kutvori,42');await snap('17-xlsx');
+ await nav('ZIP archive');await page.getByLabel('Archive operation').selectOption('inspect');await input('sample.zip','application/zip',Buffer.from(zipSync({'test.txt':strToU8('hello')})));await process();expect(JSON.parse((await download()).toString())[0]).toMatchObject({name:'test.txt',size:5});await snap('18-archive-inspect');
+ await nav('OCR studio');await input('scan.png','image/png',pngBytes);await process();const result=(await download()).toString();expect(result.toUpperCase()).toContain('KUTVORI');expect(result.toUpperCase()).toContain('DOCUMENT');await snap('19-ocr');
+ const tur=await page.evaluate(()=>{let c=document.createElement('canvas');c.width=1100;c.height=200;let x=c.getContext('2d')!;x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.fillStyle='black';x.font='bold 60px Arial';x.fillText('TÜRKÇE BELGE',60,120);return c.toDataURL('image/png').split(',')[1]});
+ await page.getByRole('button',{name:'Remove',exact:true}).click();await page.getByLabel('Recognition language').selectOption('tur');await input('turkce.png','image/png',Buffer.from(tur,'base64'));await process();expect((await download()).toString().toLocaleUpperCase('tr-TR')).toContain('TÜRKÇE BELGE');await snap('20-ocr-turkish');
+ expect(remoteRequests).toEqual([]);
+});
