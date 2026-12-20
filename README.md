@@ -6,7 +6,7 @@ An original, offline-first file utility workspace with a dark, mint-accented int
 
 Özgün, çevrimdışı öncelikli dosya işlem stüdyosu. Nashi'nin genel çok amaçlı araç yaklaşımından ilham alınmıştır; arayüz ve kaynak kod bağımsızdır.
 
-## Modules / Modüller
+## Modules / Modüller · v0.5.0
 
 | Module / Modül | Current scope / Mevcut kapsam |
 |---|---|
@@ -25,6 +25,11 @@ An original, offline-first file utility workspace with a dark, mint-accented int
 | File encryption / Dosya şifreleme | Password-based AES-256-GCM KTV1 container / parola tabanlı KTV1 |
 | Batch rename / Toplu adlandırma | Prefix, suffix, replace, numbering, copies in ZIP / önek, sonek, değiştir, numara, ZIP kopyası |
 | Workflows / İşlem zincirleri | WebP+checksum+ZIP, PDF merge+checksum+ZIP, archive+checksum / üç hazır zincir |
+| AI background removal / AI arka plan kaldırma | Local MediaPipe person segmentation to transparent PNG; not general object removal / yerel kişi segmentasyonu, saydam PNG |
+| AI upscaling / AI çözünürlük artırma | Local pretrained ESRGAN-Slim 2×/4× RGB PNG output; CPU limit 16,384 input pixels / yerel ön eğitimli model, CPU girdi sınırı |
+| Custom workflows / Özel işlem zincirleri | Arrange 1–8 image conversion, grayscale, checksum and ZIP steps / 1–8 adımlı düzenlenebilir zincir |
+| Job queue / İşlem kuyruğu | Sequential custom workflows, progress, cancellation, downloads; session-only / sıralı özel zincirler, ilerleme, iptal, indirme, oturumluk |
+| Preferences / Tercihler | Persistent language, theme, history opt-in and clearing / kalıcı dil, tema, geçmiş tercihi ve temizleme |
 | Media / Medya | Native FFmpeg adapter for MP3, WAV, MP4 and WebM, trim start/duration and audio bitrate; requires desktop runtime and FFmpeg / masaüstü ve FFmpeg gerektirir |
 
 ## Quick start / Hızlı başlangıç
@@ -38,9 +43,9 @@ npm run build
 npm test
 ```
 
-The web preview runs at http://127.0.0.1:1420. All fourteen web-compatible processing modules run locally without a server-side conversion API. Media is explicitly disabled in the browser preview.
+The web preview runs at http://127.0.0.1:1420. Web-compatible processing modules run locally without a server-side conversion API. Media is explicitly disabled in the browser preview.
 
-Tarayıcı önizlemesi aynı adreste çalışır. On dört web uyumlu işlem modülü cihazda işlem yapar, sunucuya dosya göndermez. Medya modülü yalnızca masaüstü uygulamasında etkinleşir.
+Tarayıcı önizlemesi aynı adreste çalışır. Web uyumlu işlem modülleri cihazda işlem yapar, sunucuya dosya göndermez. Medya modülü yalnızca masaüstü uygulamasında etkinleşir.
 
 ### Desktop / Masaüstü
 
@@ -54,9 +59,9 @@ npm run tauri -- build
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Desktop builds target Windows, Linux and macOS; installer compilation and native integration remain unverified locally. CI is configured for all three platforms. FFmpeg is not bundled.
+Desktop builds target Windows, Linux and macOS; installer compilation and native integration remain unverified locally. CI is configured for all three platforms and uploads the generated bundle artifacts if the builds succeed. No signed installers or release tag are claimed. FFmpeg is not bundled.
 
-Masaüstü paketleri Windows, Linux ve macOS hedeflidir; kurulum dosyaları ve yerel Rust entegrasyonu bu ortamda doğrulanmadı. Üç platform için CI yapılandırıldı. FFmpeg pakete dahil değildir.
+Masaüstü paketleri Windows, Linux ve macOS hedeflidir; kurulum dosyaları ve yerel Rust entegrasyonu bu ortamda doğrulanmadı. Üç platform için CI yapılandırıldı; başarılı derlemede kurulum paketleri Actions yapıtı olarak yüklenir. İmzalı kurulum dosyası veya sürüm etiketi oluşturulmadı. FFmpeg pakete dahil değildir.
 
 ## Test / Testler
 
@@ -76,6 +81,18 @@ Development and production builds copy Tesseract.js worker, WASM core and Englis
 
 Geliştirme ve üretim derlemesi, kurulu npm paketlerinden OCR worker, WASM ve İngilizce/Türkçe dil verilerini yerel dosyalara kopyalar. Çalışma sırasında CDN kullanılmaz; bağımlılık kurulumu internet gerektirir. Oluşturulan OCR varlıkları repoya eklenmez.
 
+## Local AI / Yerel yapay zekâ
+
+MediaPipe Selfie Segmentation (person model, 8 MP input cap) and TensorFlow.js with the pretrained UpscalerJS ESRGAN-Slim x2/x4 models run using local assets copied by `scripts/prepare-ai.mjs`; no image is uploaded or sent to an inference service. Dependency installation needs network access. AI output quality is not guaranteed: segmentation is for people, and super-resolution predicts details rather than recovering ground truth. The current CPU implementation is intentionally restricted to 16,384 input pixels and outputs RGB PNG (no alpha preservation). Synthetic-image inference and output dimensions were tested in Chromium; real portrait quality, performance on large photos and native WebView inference are not independently validated.
+
+MediaPipe Selfie Segmentation (kişi modeli, 8 MP girdi sınırı) ve TensorFlow.js ile UpscalerJS ESRGAN-Slim x2/x4 ön eğitimli modelleri yerel varlıklarla çalışır. Görsel sunucuya gönderilmez; bağımlılık kurulumu internet gerektirir. Segmentasyon genel nesne kaldırma değildir, çözünürlük artırma gerçek ayrıntıyı kesin olarak geri getirmez. CPU sürümü 16.384 girdi pikseliyle sınırlıdır, RGB PNG üretir (saydamlık korunmaz). Sentetik görsellerle model çalışması ve çıktı boyutları Chromium'da sınandı; gerçek portre kalitesi, büyük fotoğraf performansı ve native WebView çalışması doğrulanmadı.
+
+## Custom workflows / Özel işlem zincirleri
+
+Choose and reorder 1–8 supported steps: PNG, WebP, grayscale, checksum and terminal ZIP. Jobs are added from the builder and processed sequentially (20 jobs maximum); queued jobs can be cancelled immediately, running jobs cooperatively between steps/files. Job inputs and results are in memory and are lost on reload. Queue results are not included in the persistent operation history. Preferences persist locally; no cloud sync.
+
+1–8 desteklenen adımı seçip sıralayın: PNG, WebP, gri tonlama, SHA-256 ve son adım olarak ZIP. İşler zincir aracından eklenir ve sırayla işlenir (en çok 20 iş). Bekleyen iş hemen, çalışan iş adımlar/dosyalar arasında iptal edilebilir. Girdi ve sonuçlar bellektedir, sayfa yenilenince silinir. Kuyruk sonuçları kalıcı işlem geçmişine yazılmaz. Tercihler yerelde saklanır; bulut senkronizasyonu yoktur.
+
 ## File encryption / Dosya şifreleme
 
 The versioned KTV1 container uses Web Crypto AES-256-GCM with 128-bit authentication tag, a fresh 16-byte random PBKDF2 salt and 12-byte random IV per file. PBKDF2-HMAC-SHA-256 uses 600,000 iterations. The 32-byte header (ASCII KTV1, salt, IV) is authenticated as additional data. Passwords are not persisted, and wrong passwords and tampering fail authentication. Use long, unique passphrases. Lost passwords cannot be recovered. Original filenames remain visible; only file content is encrypted. This implementation has automated tests but has not received an independent cryptographic security audit.
@@ -91,7 +108,7 @@ Dosyalar yerel işlenir. PDF optimizasyonu yapısaldır; görselleri yeniden sı
 ## Roadmap / Yol haritası
 
 - [x] Bilingual interface / İki dilli arayüz
-- [x] Fourteen local browser-compatible processing modules / On dört yerel işlem modülü
+- [x] Local browser-compatible processing modules / Yerel işlem modülleri
 - [x] Local operation history / Yerel işlem geçmişi
 - [x] Tauri 2 native shell and media adapter / Masaüstü temel altyapısı
 - [ ] Native validation, installation packages / Yerel doğrulama, kurulum paketleri
@@ -105,13 +122,15 @@ Dosyalar yerel işlenir. PDF optimizasyonu yapısaldır; görselleri yeniden sı
 - [x] Preset automation workflows / Hazır otomasyon zincirleri
 - [x] File encryption and batch rename / Dosya şifreleme ve toplu adlandırma
 - [x] Persistent light/dark theme and tool search / Kalıcı açık-koyu tema ve araç arama
-- [ ] User-defined workflow builder and queues / Kullanıcı tanımlı zincir oluşturucu ve kuyruk
+- [x] User-defined workflow builder, session queue and preferences / Özel işlem zincirleri, oturumluk kuyruk ve tercihler
+- [x] Local person segmentation and small-image AI upscaling / Yerel kişi segmentasyonu ve küçük görsel AI ölçekleme
+- [ ] Large-image tiled AI upscaling and general-object segmentation / Büyük görsel parçalı ölçekleme ve genel nesne segmentasyonu
 
 ## Status / Durum
 
-Early development (0.4.0). Name preliminary web searches returned no exact results; formal trademark and domain registry clearance is pending. No third-party Nashi source code or visual assets were copied. Repository is private pending owner decisions on publishing and licensing.
+Early development (0.5.0). Name preliminary web searches returned no exact results; formal trademark and domain registry clearance is pending. No third-party Nashi source code or visual assets were copied. Repository is private pending owner decisions on publishing and licensing.
 
-Erken geliştirme (0.4.0). İsim ön web taramasında eşleşme bulunmadı; resmî marka ve alan adı kontrolü tamamlanmadı. Nashi kaynak kodu veya görsel varlıkları kopyalanmadı. Yayın ve lisans kararları sahibine bırakılmıştır.
+Erken geliştirme (0.5.0). İsim ön web taramasında eşleşme bulunmadı; resmî marka ve alan adı kontrolü tamamlanmadı. Nashi kaynak kodu veya görsel varlıkları kopyalanmadı. Yayın ve lisans kararları sahibine bırakılmıştır.
 
 ## Real interface screenshots / Gerçek arayüz ekran görüntüleri
 
@@ -131,6 +150,8 @@ Captured by automated Chromium tests from the running frontend, not mockups. Med
 | ![English OCR](docs/screenshots/19-ocr.png) | ![Turkish OCR](docs/screenshots/20-ocr-turkish.png) |
 | ![Encrypt](docs/screenshots/21-encrypt.png) | ![Decrypt](docs/screenshots/22-decrypt.png) |
 | ![Batch rename](docs/screenshots/23-rename.png) | ![Workflow](docs/screenshots/24-workflow.png) |
-| ![Light theme](docs/screenshots/25-light.png) | |
+| ![Light theme](docs/screenshots/25-light.png) | ![AI background removal](docs/screenshots/26-ai-background.png) |
+| ![AI upscaling](docs/screenshots/27-ai-upscale.png) | ![Custom workflow](docs/screenshots/28-custom-workflow.png) |
+| ![Job queue](docs/screenshots/29-queue.png) | ![Preferences](docs/screenshots/30-preferences.png) |
 
-**Local checks:** frontend build PASS; 51 unit tests PASS; 4 end-to-end scenarios PASS (real downloads, PDF/Office/OCR, authenticated encryption round-trip and rejection, rename, workflow ZIP, persistent theme); 4 FFmpeg CLI format smoke checks PASS. Native Rust build: not run; Rust toolchain unavailable.
+**Local checks / Yerel doğrulama:** frontend build PASS; 56 unit tests PASS; 7 end-to-end scenarios PASS; 4 direct FFmpeg CLI format checks PASS. 30 actual Chromium screenshots. Rust toolchain unavailable: native Rust build, IPC and installers not verified. / Rust araç zinciri mevcut değil: yerel IPC ve kurulum paketleri doğrulanmadı.

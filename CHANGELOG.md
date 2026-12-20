@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 — 2026-12-20
+- Local MediaPipe person-background removal and pretrained ESRGAN-Slim 2×/4× PNG super-resolution (bounded CPU inputs).
+- Custom 1–8 step workflow builder, validation, ordered execution and SHA-256/ZIP output.
+- Sequential in-memory queue with progress, cooperative cancellation and result downloads.
+- Persistent language, appearance and history preferences.
+- Windows/Linux/macOS CI bundle artifact upload; version bumped across npm and Tauri/Rust.
+- 56 unit tests, 7 browser scenarios, 4 FFmpeg CLI smoke checks; 30 real Chromium screenshots.
+- Real-photo segmentation quality, high-resolution AI processing, native WebView/IPC, signed installers and actual desktop builds remain unverified.
+
+### Türkçe
+- Yerel kişi segmentasyonu ile arka plan kaldırma ve 2×/4× AI çözünürlük artırma.
+- Özel işlem zinciri oluşturucu, oturumluk sıralı işlem kuyruğu ve kalıcı tercihler.
+- Üç platform için CI kurulum paketi yapıtı yükleme yapılandırması.
+- 56 birim testi, 7 tarayıcı senaryosu, 4 FFmpeg CLI testi ve 30 gerçek ekran görüntüsü.
+- Gerçek fotoğraf kalitesi, büyük görseller ve yerel masaüstü derlemesi henüz doğrulanmadı.
+
 ## 0.4.0 — 2026-12-20
 - KTV1 authenticated file encryption and decryption.
 - Batch copy rename with preview and ZIP output.
