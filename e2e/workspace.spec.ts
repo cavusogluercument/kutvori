@@ -3,7 +3,7 @@ import {PDFDocument} from 'pdf-lib';
 import {readFile} from 'node:fs/promises';
 import {unzipSync} from 'fflate';
 test('working module screens and download validation', async({page})=>{
- const screenshot=async(name:string)=>page.screenshot({path:'docs/screenshots/'+name+'.png',fullPage:true});
+ const screenshot=async(name:string)=>{await page.evaluate(()=>window.scrollTo(0,0));return page.screenshot({path:'docs/screenshots/'+name+'.png',fullPage:true})};
  await page.goto('/');
  await expect(page.getByRole('heading',{name:'Image converter.'})).toBeVisible();
  const img=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=160;c.height=100;const ctx=c.getContext('2d')!;ctx.fillStyle='#70e1bc';ctx.fillRect(0,0,160,100);return c.toDataURL('image/png').split(',')[1]});
